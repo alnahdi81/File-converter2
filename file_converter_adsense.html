@@ -1,0 +1,1236 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>محول الملفات الذكي</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        :root {
+            --primary: #6366f1; --primary-dark: #4f46e5; --primary-light: #818cf8;
+            --secondary: #06b6d4; --accent: #f59e0b; --success: #10b981; --danger: #ef4444;
+            --dark: #0f172a; --darker: #020617; --card: #1e293b; --card-hover: #334155;
+            --text: #f1f5f9; --text-muted: #94a3b8; --border: #334155;
+            --ad-bg: #1a1f2e; --ad-border: #2d3748;
+        }
+        body {
+            font-family: 'Tajawal', sans-serif;
+            background: var(--darker); color: var(--text);
+            min-height: 100vh; overflow-x: hidden;
+        }
+        .bg-animation {
+            position: fixed; top: 0; left: 0;
+            width: 100%; height: 100%; z-index: -1; overflow: hidden;
+        }
+        .bg-animation .orb {
+            position: absolute; border-radius: 50%;
+            filter: blur(80px); opacity: 0.4;
+            animation: float 20s infinite ease-in-out;
+        }
+        .orb-1 { width: 400px; height: 400px; background: var(--primary); top: -100px; right: -100px; }
+        .orb-2 { width: 300px; height: 300px; background: var(--secondary); bottom: -50px; left: -50px; animation-delay: -5s; }
+        .orb-3 { width: 250px; height: 250px; background: var(--accent); top: 50%; left: 50%; animation-delay: -10s; }
+        @keyframes float {
+            0%, 100% { transform: translate(0, 0) scale(1); }
+            25% { transform: translate(50px, -50px) scale(1.1); }
+            50% { transform: translate(-30px, 30px) scale(0.9); }
+            75% { transform: translate(20px, 20px) scale(1.05); }
+        }
+        .ad-slot {
+            background: var(--ad-bg); border: 1px solid var(--ad-border);
+            border-radius: 12px; padding: 12px; margin: 15px 0;
+            text-align: center; min-height: 90px;
+            display: flex; align-items: center; justify-content: center;
+            position: relative; overflow: hidden;
+        }
+        .ad-slot::before {
+            content: 'إعلان Google AdSense'; position: absolute;
+            top: 4px; left: 8px; font-size: 0.65rem;
+            color: var(--text-muted); opacity: 0.5;
+        }
+        .ad-slot .ad-placeholder { color: var(--text-muted); font-size: 0.85rem; }
+        .ad-slot-leaderboard { min-height: 90px; max-width: 728px; margin: 15px auto; }
+        .ad-slot-medium { min-height: 250px; max-width: 300px; margin: 15px auto; }
+        .ad-slot-wide { min-height: 280px; max-width: 336px; margin: 15px auto; }
+        .ad-slot-anchor {
+            position: fixed; bottom: 0; left: 0; right: 0; z-index: 999;
+            border-radius: 12px 12px 0 0; margin: 0; min-height: 60px;
+            background: rgba(26, 31, 46, 0.95); backdrop-filter: blur(10px);
+        }
+        .ad-slot-in-article { min-height: 280px; max-width: 100%; margin: 20px 0; }
+        .ad-label {
+            display: block; text-align: center;
+            font-size: 0.7rem; color: var(--text-muted);
+            margin-bottom: 4px; opacity: 0.6;
+        }
+        header {
+            padding: 15px 40px; display: flex;
+            justify-content: space-between; align-items: center;
+            backdrop-filter: blur(10px);
+            background: rgba(15, 23, 42, 0.7);
+            border-bottom: 1px solid var(--border);
+            position: sticky; top: 0; z-index: 100;
+        }
+        .logo {
+            display: flex; align-items: center; gap: 12px;
+            font-size: 1.5rem; font-weight: 800; color: var(--text); cursor: pointer;
+        }
+        .logo-icon {
+            width: 45px; height: 45px;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            border-radius: 12px; display: flex;
+            align-items: center; justify-content: center; font-size: 1.3rem;
+        }
+        .nav-links { display: flex; gap: 30px; }
+        .nav-links a {
+            color: var(--text-muted); text-decoration: none;
+            font-weight: 500; transition: color 0.3s;
+            position: relative; cursor: pointer;
+        }
+        .nav-links a:hover, .nav-links a.active { color: var(--text); }
+        .nav-links a.active::after {
+            content: ''; position: absolute; bottom: -5px;
+            left: 0; right: 0; height: 2px;
+            background: var(--primary); border-radius: 2px;
+        }
+        .hero {
+            text-align: center; padding: 40px 20px 30px;
+        }
+        .hero h1 {
+            font-size: 3rem; font-weight: 900; margin-bottom: 15px;
+            background: linear-gradient(135deg, var(--text), var(--primary-light));
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .hero p {
+            font-size: 1.2rem; color: var(--text-muted);
+            max-width: 600px; margin: 0 auto;
+        }
+        .main-layout {
+            max-width: 1400px; margin: 0 auto;
+            display: grid; grid-template-columns: 1fr 300px;
+            gap: 30px; padding: 0 20px;
+        }
+        @media (max-width: 1100px) {
+            .main-layout { grid-template-columns: 1fr; }
+            .sidebar-area { display: none; }
+        }
+        .main-content { min-width: 0; }
+        .tools-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 30px;
+        }
+        .tool-card {
+            background: var(--card); border-radius: 24px;
+            padding: 35px; border: 1px solid var(--border);
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative; overflow: hidden;
+        }
+        .tool-card::before {
+            content: ''; position: absolute; top: 0; left: 0; right: 0;
+            height: 3px; background: linear-gradient(90deg, var(--primary), var(--secondary));
+            transform: scaleX(0); transition: transform 0.4s;
+        }
+        .tool-card:hover {
+            transform: translateY(-5px); border-color: var(--primary);
+            box-shadow: 0 20px 40px rgba(99, 102, 241, 0.15);
+        }
+        .tool-card:hover::before { transform: scaleX(1); }
+        .tool-icon {
+            width: 70px; height: 70px; border-radius: 20px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 2rem; margin-bottom: 20px;
+        }
+        .tool-icon.pdf { background: linear-gradient(135deg, #ef4444, #f97316); }
+        .tool-icon.compress { background: linear-gradient(135deg, #10b981, #06b6d4); }
+        .tool-icon.merge { background: linear-gradient(135deg, #8b5cf6, #ec4899); }
+        .tool-icon.split { background: linear-gradient(135deg, #f59e0b, #ef4444); }
+        .tool-card h2 { font-size: 1.5rem; font-weight: 800; margin-bottom: 10px; }
+        .tool-card p { color: var(--text-muted); margin-bottom: 25px; line-height: 1.6; }
+        .upload-area {
+            border: 2px dashed var(--border); border-radius: 16px;
+            padding: 40px 20px; text-align: center; cursor: pointer;
+            transition: all 0.3s; background: rgba(30, 41, 59, 0.5);
+            position: relative;
+        }
+        .upload-area:hover, .upload-area.dragover {
+            border-color: var(--primary);
+            background: rgba(99, 102, 241, 0.05);
+        }
+        .upload-area input {
+            position: absolute; top: 0; left: 0;
+            width: 100%; height: 100%; opacity: 0; cursor: pointer;
+        }
+        .file-list {
+            margin-top: 20px; max-height: 200px; overflow-y: auto;
+        }
+        .file-item {
+            display: flex; align-items: center; gap: 12px;
+            padding: 12px; background: var(--darker);
+            border-radius: 12px; margin-bottom: 8px;
+            border: 1px solid var(--border);
+        }
+        .file-item .file-icon {
+            width: 40px; height: 40px; border-radius: 10px;
+            background: var(--primary); display: flex;
+            align-items: center; justify-content: center; font-size: 1.2rem;
+        }
+        .file-item .file-info { flex: 1; }
+        .file-item .file-name {
+            font-weight: 600; font-size: 0.9rem;
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        }
+        .file-item .file-size { font-size: 0.8rem; color: var(--text-muted); }
+        .file-item .remove-btn {
+            background: none; border: none; color: var(--danger);
+            cursor: pointer; font-size: 1.2rem; padding: 5px;
+            border-radius: 6px; transition: background 0.2s;
+        }
+        .file-item .remove-btn:hover { background: rgba(239, 68, 68, 0.1); }
+        .btn {
+            width: 100%; padding: 14px 24px; border: none;
+            border-radius: 12px; font-family: 'Tajawal', sans-serif;
+            font-size: 1rem; font-weight: 700; cursor: pointer;
+            transition: all 0.3s; margin-top: 15px;
+            display: flex; align-items: center; justify-content: center; gap: 10px;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            color: white; box-shadow: 0 4px 15px rgba(99, 102, 241, 0.3);
+        }
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(99, 102, 241, 0.4);
+        }
+        .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+        .btn-success { background: linear-gradient(135deg, var(--success), #059669); color: white; }
+        .progress-container { margin-top: 15px; display: none; }
+        .progress-bar {
+            height: 8px; background: var(--darker);
+            border-radius: 4px; overflow: hidden;
+        }
+        .progress-fill {
+            height: 100%; background: linear-gradient(90deg, var(--primary), var(--secondary));
+            border-radius: 4px; transition: width 0.3s; width: 0%;
+        }
+        .progress-text { text-align: center; margin-top: 8px; font-size: 0.9rem; color: var(--text-muted); }
+        .result-area {
+            margin-top: 20px; padding: 20px;
+            background: rgba(16, 185, 129, 0.1);
+            border: 1px solid var(--success);
+            border-radius: 12px; display: none; text-align: center;
+        }
+        .result-area.show { display: block; animation: fadeIn 0.5s; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .result-area .success-icon { font-size: 3rem; margin-bottom: 10px; }
+        .result-area h3 { color: var(--success); margin-bottom: 5px; }
+        .result-area p { color: var(--text-muted); margin-bottom: 15px; }
+        .options {
+            margin: 20px 0; padding: 15px;
+            background: var(--darker); border-radius: 12px;
+            border: 1px solid var(--border);
+        }
+        .options h4 { font-size: 0.9rem; margin-bottom: 12px; color: var(--text-muted); }
+        .option-row {
+            display: flex; align-items: center;
+            justify-content: space-between; margin-bottom: 10px;
+        }
+        .option-row label { font-size: 0.9rem; }
+        .option-row input[type="range"] { width: 150px; }
+        .option-row select, .option-row input[type="text"] {
+            background: var(--card); border: 1px solid var(--border);
+            color: var(--text); padding: 6px 12px;
+            border-radius: 8px; font-family: 'Tajawal';
+        }
+        .stats {
+            display: grid; grid-template-columns: repeat(3, 1fr);
+            gap: 15px; margin-top: 20px;
+        }
+        .stat-item {
+            text-align: center; padding: 15px;
+            background: var(--darker); border-radius: 12px;
+            border: 1px solid var(--border);
+        }
+        .stat-item .stat-value { font-size: 1.5rem; font-weight: 800; color: var(--primary-light); }
+        .stat-item .stat-label { font-size: 0.8rem; color: var(--text-muted); margin-top: 5px; }
+        .sidebar-ad { position: sticky; top: 100px; }
+        footer {
+            text-align: center; padding: 40px 20px 100px;
+            color: var(--text-muted); border-top: 1px solid var(--border); margin-top: 60px;
+        }
+        .legal-links {
+            display: flex; justify-content: center;
+            gap: 20px; margin-top: 15px; flex-wrap: wrap;
+        }
+        .legal-links a {
+            color: var(--text-muted); text-decoration: none;
+            font-size: 0.85rem; transition: color 0.3s; cursor: pointer;
+        }
+        .legal-links a:hover { color: var(--primary-light); }
+        .legal-page {
+            max-width: 900px; margin: 0 auto;
+            padding: 40px 20px; display: none;
+        }
+        .legal-page.active { display: block; }
+        .legal-page h1 {
+            font-size: 2.5rem; margin-bottom: 30px;
+            text-align: center; color: var(--primary-light);
+        }
+        .legal-page h2 { font-size: 1.5rem; margin: 30px 0 15px; color: var(--primary-light); }
+        .legal-page p { line-height: 1.8; margin-bottom: 15px; color: var(--text-muted); }
+        .legal-page ul { margin: 15px 30px; color: var(--text-muted); line-height: 1.8; }
+        .legal-page li { margin-bottom: 8px; }
+        .legal-page a { color: var(--primary-light); }
+        .back-link {
+            display: inline-block; margin-top: 30px;
+            padding: 12px 24px;
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            color: white; text-decoration: none; border-radius: 12px;
+            font-weight: 700; cursor: pointer; border: none;
+            font-family: 'Tajawal'; font-size: 1rem;
+        }
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: var(--darker); }
+        ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--primary); }
+        @media (max-width: 768px) {
+            .hero h1 { font-size: 2rem; }
+            .tools-container { grid-template-columns: 1fr; padding: 15px; }
+            .tool-card { padding: 25px; }
+            header { padding: 15px 20px; }
+            .nav-links { display: none; }
+            .ad-slot-leaderboard { max-width: 100%; }
+            .ad-slot-anchor { min-height: 50px; }
+        }
+        .spinner {
+            display: inline-block; width: 20px; height: 20px;
+            border: 3px solid rgba(255,255,255,0.3); border-radius: 50%;
+            border-top-color: white; animation: spin 1s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .toast {
+            position: fixed; bottom: 80px; left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            background: var(--card); color: var(--text);
+            padding: 15px 30px; border-radius: 12px;
+            border: 1px solid var(--border);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            z-index: 1000; transition: transform 0.3s; font-weight: 600;
+        }
+        .toast.show { transform: translateX(-50%) translateY(0); }
+        .toast.error { border-color: var(--danger); }
+        .toast.success { border-color: var(--success); }
+        .cookie-banner {
+            position: fixed; bottom: 0; left: 0; right: 0;
+            background: var(--card); border-top: 1px solid var(--border);
+            padding: 20px 40px; display: flex;
+            justify-content: space-between; align-items: center;
+            z-index: 1000; transform: translateY(100%);
+            transition: transform 0.3s;
+        }
+        .cookie-banner.show { transform: translateY(0); }
+        .cookie-banner p { font-size: 0.9rem; color: var(--text-muted); }
+        .cookie-banner a { color: var(--primary-light); text-decoration: none; cursor: pointer; }
+        .cookie-banner .cookie-btns { display: flex; gap: 10px; }
+        .cookie-banner button {
+            padding: 10px 20px; border: none; border-radius: 8px;
+            font-family: 'Tajawal'; font-weight: 700; cursor: pointer; transition: all 0.3s;
+        }
+        .cookie-banner .accept-btn { background: var(--primary); color: white; }
+        .cookie-banner .decline-btn { background: transparent; color: var(--text-muted); border: 1px solid var(--border); }
+        @media (max-width: 600px) {
+            .cookie-banner { flex-direction: column; gap: 15px; text-align: center; }
+        }
+    </style>
+    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-YOUR_PUBLISHER_ID" crossorigin="anonymous"></script>
+</head>
+<body>
+    <div class="bg-animation">
+        <div class="orb orb-1"></div>
+        <div class="orb orb-2"></div>
+        <div class="orb orb-3"></div>
+    </div>
+
+    <span class="ad-label">إعلان</span>
+    <div class="ad-slot ad-slot-leaderboard" id="ad-top-leaderboard">
+        <div class="ad-placeholder">
+            <ins class="adsbygoogle" style="display:inline-block;width:728px;height:90px"
+                 data-ad-client="ca-pub-YOUR_PUBLISHER_ID" data-ad-slot="SLOT_1"></ins>
+            <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+        </div>
+    </div>
+
+    <header>
+        <div class="logo" onclick="showPage('home')">
+            <div class="logo-icon">📁</div>
+            <span>محول الملفات</span>
+        </div>
+        <nav class="nav-links">
+            <a class="active" onclick="showPage('home')">الرئيسية</a>
+            <a onclick="showPage('privacy')">سياسة الخصوصية</a>
+            <a onclick="showPage('terms')">الشروط</a>
+            <a onclick="showPage('contact')">اتصل بنا</a>
+        </nav>
+    </header>
+
+    <div id="page-home">
+        <span class="ad-label">إعلان</span>
+        <div class="ad-slot ad-slot-in-article" id="ad-hero-inarticle">
+            <div class="ad-placeholder">
+                <ins class="adsbygoogle" style="display:block" data-ad-client="ca-pub-YOUR_PUBLISHER_ID"
+                     data-ad-slot="SLOT_2" data-ad-format="auto" data-full-width-responsive="true"></ins>
+                <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+            </div>
+        </div>
+
+        <section class="hero">
+            <h1>محول الملفات الذكي</h1>
+            <p>حوّل صورك إلى PDF، اضغط ملفاتك، ودمج ملفات PDF بسهولة وأمان تام - كل ذلك في متصفحك!</p>
+        </section>
+
+        <div class="main-layout">
+            <div class="main-content">
+                <div class="tools-container">
+                    <div class="tool-card" id="pdf">
+                        <div class="tool-icon pdf">🖼️</div>
+                        <h2>صورة إلى PDF</h2>
+                        <p>حوّل صورك بصيغ JPG و PNG و WEBP إلى ملف PDF بجودة عالية مع خيارات متقدمة.</p>
+                        <div class="upload-area" id="pdfUploadArea">
+                            <input type="file" id="pdfInput" accept="image/*" multiple>
+                            <span style="font-size: 3rem;">📤</span>
+                            <h3>اسحب الصور هنا أو انقر للاختيار</h3>
+                            <p>يدعم JPG, PNG, WEBP, GIF, BMP</p>
+                        </div>
+                        <div class="file-list" id="pdfFileList"></div>
+
+                        <span class="ad-label">إعلان</span>
+                        <div class="ad-slot ad-slot-wide" id="ad-pdf-card">
+                            <div class="ad-placeholder">
+                                <ins class="adsbygoogle" style="display:inline-block;width:336px;height:280px"
+                                     data-ad-client="ca-pub-YOUR_PUBLISHER_ID" data-ad-slot="SLOT_3"></ins>
+                                <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+                            </div>
+                        </div>
+
+                        <div class="options">
+                            <h4>⚙️ الإعدادات</h4>
+                            <div class="option-row">
+                                <label>جودة الصورة</label>
+                                <input type="range" id="pdfQuality" min="0.3" max="1" step="0.1" value="0.9">
+                            </div>
+                            <div class="option-row">
+                                <label>حجم الصفحة</label>
+                                <select id="pageSize">
+                                    <option value="a4">A4</option>
+                                    <option value="letter">Letter</option>
+                                    <option value="original">الحجم الأصلي</option>
+                                </select>
+                            </div>
+                            <div class="option-row">
+                                <label>الاتجاه</label>
+                                <select id="orientation">
+                                    <option value="portrait">عمودي</option>
+                                    <option value="landscape">أفقي</option>
+                                </select>
+                            </div>
+                        </div>
+                        <button class="btn btn-primary" id="convertBtn" disabled>
+                            <span>🔄</span> تحويل إلى PDF
+                        </button>
+                        <div class="progress-container" id="pdfProgress">
+                            <div class="progress-bar"><div class="progress-fill" id="pdfProgressFill"></div></div>
+                            <div class="progress-text" id="pdfProgressText">0%</div>
+                        </div>
+                        <div class="result-area" id="pdfResult">
+                            <div class="success-icon">✅</div>
+                            <h3>تم التحويل بنجاح!</h3>
+                            <p id="pdfResultText"></p>
+                            <button class="btn btn-success" id="downloadPdfBtn">
+                                <span>⬇️</span> تحميل الملف
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="tool-card" id="compress">
+                        <div class="tool-icon compress">🗜️</div>
+                        <h2>ضغط الملفات</h2>
+                        <p>اضغط صورك وملفاتك لتقليل حجمها بشكل كبير مع الحفاظ على الجودة.</p>
+                        <div class="upload-area" id="compressUploadArea">
+                            <input type="file" id="compressInput" accept="image/*" multiple>
+                            <span style="font-size: 3rem;">📦</span>
+                            <h3>اسحب الملفات هنا أو انقر للاختيار</h3>
+                            <p>يدعم JPG, PNG, WEBP</p>
+                        </div>
+                        <div class="file-list" id="compressFileList"></div>
+                        <div class="options">
+                            <h4>⚙️ مستوى الضغط</h4>
+                            <div class="option-row">
+                                <label>الجودة</label>
+                                <input type="range" id="compressQuality" min="0.1" max="0.9" step="0.1" value="0.6">
+                            </div>
+                            <div class="option-row">
+                                <label>الحد الأقصى للعرض</label>
+                                <select id="maxWidth">
+                                    <option value="1920">1920px</option>
+                                    <option value="1280">1280px</option>
+                                    <option value="800">800px</option>
+                                    <option value="original">الأصلي</option>
+                                </select>
+                            </div>
+                        </div>
+                        <button class="btn btn-primary" id="compressBtn" disabled>
+                            <span>🗜️</span> اضغط الملفات
+                        </button>
+                        <div class="progress-container" id="compressProgress">
+                            <div class="progress-bar"><div class="progress-fill" id="compressProgressFill"></div></div>
+                            <div class="progress-text" id="compressProgressText">0%</div>
+                        </div>
+                        <div class="result-area" id="compressResult">
+                            <div class="success-icon">✅</div>
+                            <h3>تم الضغط بنجاح!</h3>
+                            <p id="compressResultText"></p>
+                            <button class="btn btn-success" id="downloadCompressBtn">
+                                <span>⬇️</span> تحميل الملفات المضغوطة
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="tool-card" id="merge">
+                        <div class="tool-icon merge">📑</div>
+                        <h2>دمج ملفات PDF</h2>
+                        <p>اجمع عدة ملفات PDF في ملف واحد مع إمكانية ترتيب الصفحات.</p>
+                        <div class="upload-area" id="mergeUploadArea">
+                            <input type="file" id="mergeInput" accept=".pdf" multiple>
+                            <span style="font-size: 3rem;">📚</span>
+                            <h3>اسحب ملفات PDF هنا أو انقر للاختيار</h3>
+                            <p>يدعم ملفات PDF فقط</p>
+                        </div>
+                        <div class="file-list" id="mergeFileList"></div>
+                        <button class="btn btn-primary" id="mergeBtn" disabled>
+                            <span>🔗</span> دمج الملفات
+                        </button>
+                        <div class="progress-container" id="mergeProgress">
+                            <div class="progress-bar"><div class="progress-fill" id="mergeProgressFill"></div></div>
+                            <div class="progress-text" id="mergeProgressText">0%</div>
+                        </div>
+                        <div class="result-area" id="mergeResult">
+                            <div class="success-icon">✅</div>
+                            <h3>تم الدمج بنجاح!</h3>
+                            <p id="mergeResultText"></p>
+                            <button class="btn btn-success" id="downloadMergeBtn">
+                                <span>⬇️</span> تحميل الملف المدمج
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="tool-card" id="split">
+                        <div class="tool-icon split">✂️</div>
+                        <h2>تقسيم PDF</h2>
+                        <p>اقسم ملف PDF إلى صفحات منفصلة أو استخرج صفحات محددة.</p>
+                        <div class="upload-area" id="splitUploadArea">
+                            <input type="file" id="splitInput" accept=".pdf">
+                            <span style="font-size: 3rem;">📄</span>
+                            <h3>اسحب ملف PDF هنا أو انقر للاختيار</h3>
+                            <p>ملف PDF واحد فقط</p>
+                        </div>
+                        <div class="file-list" id="splitFileList"></div>
+                        <div class="options">
+                            <h4>⚙️ خيارات التقسيم</h4>
+                            <div class="option-row">
+                                <label>الوضع</label>
+                                <select id="splitMode">
+                                    <option value="all">كل صفحة منفصلة</option>
+                                    <option value="range">نطاق محدد</option>
+                                </select>
+                            </div>
+                            <div class="option-row" id="rangeRow" style="display:none;">
+                                <label>الصفحات (مثال: 1-3,5)</label>
+                                <input type="text" id="pageRange" placeholder="1-3,5">
+                            </div>
+                        </div>
+                        <button class="btn btn-primary" id="splitBtn" disabled>
+                            <span>✂️</span> تقسيم الملف
+                        </button>
+                        <div class="progress-container" id="splitProgress">
+                            <div class="progress-bar"><div class="progress-fill" id="splitProgressFill"></div></div>
+                            <div class="progress-text" id="splitProgressText">0%</div>
+                        </div>
+                        <div class="result-area" id="splitResult">
+                            <div class="success-icon">✅</div>
+                            <h3>تم التقسيم بنجاح!</h3>
+                            <p id="splitResultText"></p>
+                            <button class="btn btn-success" id="downloadSplitBtn">
+                                <span>⬇️</span> تحميل الملفات
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <span class="ad-label">إعلان</span>
+                <div class="ad-slot ad-slot-in-article" id="ad-middle-inarticle">
+                    <div class="ad-placeholder">
+                        <ins class="adsbygoogle" style="display:block" data-ad-client="ca-pub-YOUR_PUBLISHER_ID"
+                             data-ad-slot="SLOT_4" data-ad-format="auto" data-full-width-responsive="true"></ins>
+                        <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+                    </div>
+                </div>
+
+                <div class="tools-container" style="margin-top: 20px;">
+                    <div class="tool-card" style="grid-column: 1 / -1;">
+                        <h2 style="text-align: center; margin-bottom: 20px;">📊 إحصائيات الاستخدام</h2>
+                        <div class="stats">
+                            <div class="stat-item">
+                                <div class="stat-value" id="statConverted">0</div>
+                                <div class="stat-label">ملف محوّل</div>
+                            </div>
+                            <div class="stat-item">
+                                <div class="stat-value" id="statCompressed">0</div>
+                                <div class="stat-label">ملف مضغوط</div>
+                            </div>
+                            <div class="stat-item">
+                                <div class="stat-value" id="statSaved">0 MB</div>
+                                <div class="stat-label">مساحة موفرة</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="sidebar-area">
+                <div class="sidebar-ad">
+                    <span class="ad-label">إعلان</span>
+                    <div class="ad-slot ad-slot-medium" id="ad-sidebar-1">
+                        <div class="ad-placeholder">
+                            <ins class="adsbygoogle" style="display:inline-block;width:300px;height:250px"
+                                 data-ad-client="ca-pub-YOUR_PUBLISHER_ID" data-ad-slot="SLOT_5"></ins>
+                            <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+                        </div>
+                    </div>
+                    <span class="ad-label">إعلان</span>
+                    <div class="ad-slot ad-slot-medium" id="ad-sidebar-2">
+                        <div class="ad-placeholder">
+                            <ins class="adsbygoogle" style="display:inline-block;width:300px;height:250px"
+                                 data-ad-client="ca-pub-YOUR_PUBLISHER_ID" data-ad-slot="SLOT_6"></ins>
+                            <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <span class="ad-label">إعلان</span>
+        <div class="ad-slot ad-slot-leaderboard" id="ad-bottom-leaderboard">
+            <div class="ad-placeholder">
+                <ins class="adsbygoogle" style="display:inline-block;width:728px;height:90px"
+                     data-ad-client="ca-pub-YOUR_PUBLISHER_ID" data-ad-slot="SLOT_7"></ins>
+                <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+            </div>
+        </div>
+    </div>
+
+    <div class="legal-page" id="page-privacy">
+        <h1>🔒 سياسة الخصوصية</h1>
+        <p style="text-align:center; color:var(--text-muted); margin-bottom:30px;">آخر تحديث: أبريل 2026</p>
+        <h2>1. مقدمة</h2>
+        <p>نحن نلتزم بحماية خصوصيتك. هذه السياسة توضح كيفية جمع واستخدام وحماية معلوماتك الشخصية عند استخدام موقع "محول الملفات الذكي".</p>
+        <h2>2. عدم جمع البيانات الشخصية</h2>
+        <p>جميع عمليات تحويل وضغط الملفات تتم <strong>محلياً في متصفحك</strong>. لا نقوم برفع أي ملفات إلى خوادمنا. لا نجمع:</p>
+        <ul>
+            <li>الملفات التي تقوم بتحويلها</li>
+            <li>بياناتك الشخصية</li>
+            <li>عناوين IP</li>
+        </ul>
+        <h2>3. ملفات تعريف الارتباط (Cookies)</h2>
+        <p>نستخدم ملفات تعريف الارتباط الأساسية لتحسين تجربتك. كما نستخدم خدمات Google (AdSense, Analytics) التي قد تستخدم ملفات تعريف الارتباط الخاصة بها.</p>
+        <h2>4. Google AdSense</h2>
+        <p>نستخدم Google AdSense لعرض الإعلانات. Google قد تستخدم ملفات تعريف الارتباط لعرض إعلانات مخصصة. يمكنك إدارة تفضيلات الإعلانات عبر <a href="https://adssettings.google.com" target="_blank">إعدادات إعلانات Google</a>.</p>
+        <h2>5. حقوقك</h2>
+        <p>لديك الحق في الوصول إلى بياناتك وطلب حذفها ورفض ملفات تعريف الارتباط عبر إعدادات المتصفح.</p>
+        <h2>6. التواصل</h2>
+        <p>لأي استفسارات، يرجى التواصل عبر صفحة "اتصل بنا".</p>
+        <button class="back-link" onclick="showPage('home')">⬅️ العودة للموقع</button>
+    </div>
+
+    <div class="legal-page" id="page-terms">
+        <h1>📋 الشروط والأحكام</h1>
+        <p style="text-align:center; color:var(--text-muted); margin-bottom:30px;">آخر تحديث: أبريل 2026</p>
+        <h2>1. قبول الشروط</h2>
+        <p>باستخدامك لموقع "محول الملفات الذكي"، فإنك توافق على هذه الشروط والأحكام.</p>
+        <h2>2. استخدام الموقع</h2>
+        <p>الموقع مخصص للاستخدام الشخصي والتجاري المشروع. يُحظر:</p>
+        <ul>
+            <li>استخدام الموقع لأغراض غير قانونية</li>
+            <li>محاولة اختراق أو تعطيل الموقع</li>
+            <li>إعادة بيع أو توزيع المحتوى بدون إذن</li>
+        </ul>
+        <h2>3. إخلاء المسؤولية</h2>
+        <p>المحتوى والأدوات المقدمة "كما هي" بدون أي ضمانات. نحن غير مسؤولين عن أي أضرار ناتجة عن استخدام الموقع.</p>
+        <h2>4. الإعلانات</h2>
+        <p>نستخدم Google AdSense لعرض الإعلانات. Google هي المسؤولة عن محتوى الإعلانات المعروضة.</p>
+        <h2>5. التعديلات</h2>
+        <p>نحتفظ بالحق في تعديل هذه الشروط في أي وقت.</p>
+        <button class="back-link" onclick="showPage('home')">⬅️ العودة للموقع</button>
+    </div>
+
+    <div class="legal-page" id="page-contact">
+        <h1>📧 اتصل بنا</h1>
+        <p style="text-align:center; color:var(--text-muted); margin-bottom:40px;">نحن هنا لمساعدتك! تواصل معنا عبر أي من القنوات التالية:</p>
+        <div class="tools-container" style="max-width:600px; margin:0 auto;">
+            <div class="tool-card" style="text-align:center;">
+                <div style="font-size:3rem; margin-bottom:15px;">📧</div>
+                <h2>البريد الإلكتروني</h2>
+                <p style="color:var(--primary-light); font-size:1.1rem;">support@fileconverter.com</p>
+            </div>
+            <div class="tool-card" style="text-align:center;">
+                <div style="font-size:3rem; margin-bottom:15px;">🌐</div>
+                <h2>الموقع</h2>
+                <p style="color:var(--primary-light); font-size:1.1rem;">www.fileconverter.com</p>
+            </div>
+        </div>
+        <div style="text-align:center; margin-top:30px;">
+            <button class="back-link" onclick="showPage('home')">⬅️ العودة للموقع</button>
+        </div>
+    </div>
+
+    <div class="legal-page" id="page-about">
+        <h1>👋 من نحن</h1>
+        <h2>عن الموقع</h2>
+        <p>محول الملفات الذكي هو أداة مجانية عبر الإنترنت تتيح لك تحويل الصور إلى PDF، وضغط الملفات، ودمج وتقسيم ملفات PDF بسهولة وأمان تام.</p>
+        <h2>مميزاتنا</h2>
+        <ul>
+            <li><strong>الأمان:</strong> جميع العمليات تتم في متصفحك - لا يتم رفع أي ملفات</li>
+            <li><strong>السرعة:</strong> معالجة فورية بدون انتظار</li>
+            <li><strong>مجاني:</strong> 100% مجاني بدون قيود</li>
+            <li><strong>متجاوب:</strong> يعمل على جميع الأجهزة</li>
+        </ul>
+        <h2>كيف نحقق الربح</h2>
+        <p>نستخدم Google AdSense لعرض الإعلانات على الموقع. هذه الإعلانات تساعدنا في تغطية تكاليف الاستضافة والتطوير والحفاظ على الخدمة مجانية للجميع.</p>
+        <button class="back-link" onclick="showPage('home')">⬅️ العودة للموقع</button>
+    </div>
+
+    <div class="legal-page" id="page-cookie">
+        <h1>🍪 سياسة الكوكيز</h1>
+        <p style="text-align:center; color:var(--text-muted); margin-bottom:30px;">آخر تحديث: أبريل 2026</p>
+        <h2>ما هي ملفات تعريف الارتباط؟</h2>
+        <p>ملفات تعريف الارتباط هي ملفات نصية صغيرة تُخزن على جهازك عند زيارة مواقع الويب. تُستخدم لتحسين تجربتك وتذكر تفضيلاتك.</p>
+        <h2>كيف نستخدمها</h2>
+        <ul>
+            <li><strong>الكوكيز الضرورية:</strong> للحفاظ على وظائف الموقع الأساسية</li>
+            <li><strong>كوكيز Google AdSense:</strong> لعرض إعلانات مخصصة وقياس الأداء</li>
+            <li><strong>كوكيز Google Analytics:</strong> لفهم كيفية استخدام الزوار للموقع</li>
+        </ul>
+        <h2>كيفية التحكم</h2>
+        <p>يمكنك إدارة ملفات تعريف الارتباط عبر إعدادات متصفحك. يمكنك أيضاً إدارة تفضيلات إعلانات Google عبر <a href="https://adssettings.google.com" target="_blank">إعدادات إعلانات Google</a>.</p>
+        <button class="back-link" onclick="showPage('home')">⬅️ العودة للموقع</button>
+    </div>
+
+    <footer>
+        <p>🔒 جميع العمليات تتم في متصفحك - لا يتم رفع أي ملفات إلى السيرفر</p>
+        <p style="margin-top: 10px; font-size: 0.9rem;">محول الملفات الذكي © 2026</p>
+        <div class="legal-links">
+            <a onclick="showPage('privacy')">سياسة الخصوصية</a>
+            <a onclick="showPage('terms')">الشروط والأحكام</a>
+            <a onclick="showPage('about')">من نحن</a>
+            <a onclick="showPage('contact')">اتصل بنا</a>
+            <a onclick="showPage('cookie')">سياسة الكوكيز</a>
+        </div>
+    </footer>
+
+    <div class="ad-slot ad-slot-anchor" id="ad-anchor">
+        <div class="ad-placeholder">
+            <ins class="adsbygoogle" style="display:inline-block;width:320px;height:50px"
+                 data-ad-client="ca-pub-YOUR_PUBLISHER_ID" data-ad-slot="SLOT_8"></ins>
+            <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+        </div>
+    </div>
+
+    <div class="cookie-banner" id="cookieBanner">
+        <div>
+            <p>🍪 نستخدم ملفات الكوكيز وGoogle AdSense لتحسين تجربتك وعرض إعلانات مخصصة.</p>
+            <p style="font-size:0.8rem; margin-top:5px;">بالاستمرار، فإنك توافق على <a onclick="showPage('privacy')">سياسة الخصوصية</a> و <a onclick="showPage('terms')">الشروط والأحكام</a>.</p>
+        </div>
+        <div class="cookie-btns">
+            <button class="decline-btn" onclick="declineCookies()">رفض</button>
+            <button class="accept-btn" onclick="acceptCookies()">قبول</button>
+        </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script>
+
+        // ==================== PAGE NAVIGATION ====================
+        function showPage(page) {
+            document.getElementById('page-home').style.display = 'none';
+            document.querySelectorAll('.legal-page').forEach(p => p.classList.remove('active'));
+            if (page === 'home') {
+                document.getElementById('page-home').style.display = 'block';
+            } else {
+                document.getElementById('page-' + page).classList.add('active');
+            }
+            document.querySelectorAll('.nav-links a').forEach(l => l.classList.remove('active'));
+            if (page === 'home') {
+                document.querySelector('.nav-links a[onclick*=\'home\']').classList.add('active');
+            }
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // ==================== COOKIE CONSENT ====================
+        function acceptCookies() {
+            localStorage.setItem('cookieConsent', 'accepted');
+            document.getElementById('cookieBanner').classList.remove('show');
+            (adsbygoogle = window.adsbygoogle || []).push({});
+        }
+        function declineCookies() {
+            localStorage.setItem('cookieConsent', 'declined');
+            document.getElementById('cookieBanner').classList.remove('show');
+        }
+        if (!localStorage.getItem('cookieConsent')) {
+            setTimeout(() => document.getElementById('cookieBanner').classList.add('show'), 2000);
+        }
+
+        // ==================== UTILITIES ====================
+        function showToast(message, type) {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.className = 'toast ' + (type || 'success');
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 3000);
+        }
+        function formatBytes(bytes) {
+            if (bytes === 0) return '0 B';
+            const k = 1024;
+            const sizes = ['B', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+        }
+        function getFileIcon(filename) {
+            const ext = filename.split('.').pop().toLowerCase();
+            const icons = {
+                'pdf': '📕', 'jpg': '🖼️', 'jpeg': '🖼️', 'png': '🖼️',
+                'webp': '🖼️', 'gif': '🖼️', 'bmp': '🖼️', 'zip': '📦'
+            };
+            return icons[ext] || '📄';
+        }
+
+        // ==================== DRAG & DROP ====================
+        function setupDragDrop(uploadArea, input) {
+            uploadArea.addEventListener('dragover', function(e) {
+                e.preventDefault();
+                uploadArea.classList.add('dragover');
+            });
+            uploadArea.addEventListener('dragleave', function() {
+                uploadArea.classList.remove('dragover');
+            });
+            uploadArea.addEventListener('drop', function(e) {
+                e.preventDefault();
+                uploadArea.classList.remove('dragover');
+                input.files = e.dataTransfer.files;
+                input.dispatchEvent(new Event('change'));
+            });
+        }
+
+        // ==================== FILE MANAGER ====================
+        function FileManager(inputId, listId, btnId, acceptMultiple) {
+            this.input = document.getElementById(inputId);
+            this.list = document.getElementById(listId);
+            this.btn = document.getElementById(btnId);
+            this.files = [];
+            this.acceptMultiple = acceptMultiple !== false;
+            var self = this;
+            this.input.addEventListener('change', function(e) {
+                var newFiles = Array.from(e.target.files);
+                if (!self.acceptMultiple) {
+                    self.files = newFiles.slice(0, 1);
+                } else {
+                    self.files = self.files.concat(newFiles);
+                }
+                self.render();
+            });
+        }
+        FileManager.prototype.removeFile = function(index) {
+            this.files.splice(index, 1);
+            this.render();
+        };
+        FileManager.prototype.render = function() {
+            this.list.innerHTML = '';
+            var self = this;
+            this.files.forEach(function(file, index) {
+                var item = document.createElement('div');
+                item.className = 'file-item';
+                item.innerHTML =
+                    '<div class="file-icon">' + getFileIcon(file.name) + '</div>' +
+                    '<div class="file-info">' +
+                        '<div class="file-name">' + file.name + '</div>' +
+                        '<div class="file-size">' + formatBytes(file.size) + '</div>' +
+                    '</div>' +
+                    '<button class="remove-btn" onclick="fileManagers[\'' + self.input.id + '\'].removeFile(' + index + ')">✕</button>';
+                self.list.appendChild(item);
+            });
+            this.btn.disabled = this.files.length === 0;
+        };
+        FileManager.prototype.clear = function() {
+            this.files = [];
+            this.input.value = '';
+            this.render();
+        };
+
+        var fileManagers = {};
+
+        // ==================== IMAGE TO PDF ====================
+        fileManagers['pdfInput'] = new FileManager('pdfInput', 'pdfFileList', 'convertBtn');
+        setupDragDrop(document.getElementById('pdfUploadArea'), document.getElementById('pdfInput'));
+
+        var pdfBlob = null;
+        document.getElementById('convertBtn').addEventListener('click', async function() {
+            var files = fileManagers['pdfInput'].files;
+            if (files.length === 0) return;
+            var btn = document.getElementById('convertBtn');
+            var progress = document.getElementById('pdfProgress');
+            var progressFill = document.getElementById('pdfProgressFill');
+            var progressText = document.getElementById('pdfProgressText');
+            var result = document.getElementById('pdfResult');
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner"></span> جاري التحويل...';
+            progress.style.display = 'block';
+            result.classList.remove('show');
+            try {
+                var jsPDF = window.jspdf.jsPDF;
+                var doc = new jsPDF({
+                    orientation: document.getElementById('orientation').value,
+                    unit: 'mm'
+                });
+                var quality = parseFloat(document.getElementById('pdfQuality').value);
+                var pageSize = document.getElementById('pageSize').value;
+                for (var i = 0; i < files.length; i++) {
+                    var file = files[i];
+                    var progressPercent = ((i + 1) / files.length) * 100;
+                    progressFill.style.width = progressPercent + '%';
+                    progressText.textContent = Math.round(progressPercent) + '%';
+                    var imgData = await readFileAsDataURL(file);
+                    var img = await loadImage(imgData);
+                    var pageWidth, pageHeight;
+                    if (pageSize === 'a4') { pageWidth = 210; pageHeight = 297; }
+                    else if (pageSize === 'letter') { pageWidth = 216; pageHeight = 279; }
+                    else { pageWidth = img.width * 0.264583; pageHeight = img.height * 0.264583; }
+                    if (i > 0) doc.addPage([pageWidth, pageHeight]);
+                    else { doc.internal.pageSize.width = pageWidth; doc.internal.pageSize.height = pageHeight; }
+                    var ratio = Math.min(pageWidth / (img.width * 0.264583), pageHeight / (img.height * 0.264583));
+                    var imgWidth = img.width * 0.264583 * ratio * 0.95;
+                    var imgHeight = img.height * 0.264583 * ratio * 0.95;
+                    var x = (pageWidth - imgWidth) / 2;
+                    var y = (pageHeight - imgHeight) / 2;
+                    var format = file.type === 'image/png' ? 'PNG' : 'JPEG';
+                    doc.addImage(imgData, format, x, y, imgWidth, imgHeight);
+                }
+                pdfBlob = doc.output('blob');
+                document.getElementById('pdfResultText').textContent =
+                    'تم تحويل ' + files.length + ' صورة إلى PDF (' + formatBytes(pdfBlob.size) + ')';
+                result.classList.add('show');
+                updateStats('converted', files.length);
+            } catch (error) {
+                showToast('حدث خطأ أثناء التحويل: ' + error.message, 'error');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = '<span>🔄</span> تحويل إلى PDF';
+                progress.style.display = 'none';
+            }
+        });
+        document.getElementById('downloadPdfBtn').addEventListener('click', function() {
+            if (pdfBlob) {
+                var url = URL.createObjectURL(pdfBlob);
+                var a = document.createElement('a');
+                a.href = url;
+                a.download = 'converted_' + new Date().getTime() + '.pdf';
+                a.click();
+                URL.revokeObjectURL(url);
+                showToast('تم تحميل الملف بنجاح!');
+            }
+        });
+
+        // ==================== COMPRESS FILES ====================
+        fileManagers['compressInput'] = new FileManager('compressInput', 'compressFileList', 'compressBtn');
+        setupDragDrop(document.getElementById('compressUploadArea'), document.getElementById('compressInput'));
+        var compressedZip = null;
+        var totalSaved = 0;
+        document.getElementById('compressBtn').addEventListener('click', async function() {
+            var files = fileManagers['compressInput'].files;
+            if (files.length === 0) return;
+            var btn = document.getElementById('compressBtn');
+            var progress = document.getElementById('compressProgress');
+            var progressFill = document.getElementById('compressProgressFill');
+            var progressText = document.getElementById('compressProgressText');
+            var result = document.getElementById('compressResult');
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner"></span> جاري الضغط...';
+            progress.style.display = 'block';
+            result.classList.remove('show');
+            try {
+                var zip = new JSZip();
+                var quality = parseFloat(document.getElementById('compressQuality').value);
+                var maxWidth = document.getElementById('maxWidth').value;
+                var totalOriginal = 0;
+                var totalCompressed = 0;
+                for (var i = 0; i < files.length; i++) {
+                    var file = files[i];
+                    totalOriginal += file.size;
+                    var progressPercent = ((i + 1) / files.length) * 100;
+                    progressFill.style.width = progressPercent + '%';
+                    progressText.textContent = Math.round(progressPercent) + '%';
+                    var compressed = await compressImage(file, quality, maxWidth);
+                    totalCompressed += compressed.size;
+                    zip.file('compressed_' + file.name, compressed);
+                }
+                compressedZip = await zip.generateAsync({ type: 'blob' });
+                var saved = totalOriginal - totalCompressed;
+                totalSaved += saved;
+                document.getElementById('compressResultText').textContent =
+                    'تم ضغط ' + files.length + ' ملف | الحجم الأصلي: ' + formatBytes(totalOriginal) +
+                    ' | بعد الضغط: ' + formatBytes(totalCompressed) + ' | توفير: ' + formatBytes(saved);
+                result.classList.add('show');
+                updateStats('compressed', files.length);
+                updateStats('saved', totalSaved);
+            } catch (error) {
+                showToast('حدث خطأ أثناء الضغط: ' + error.message, 'error');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = '<span>🗜️</span> اضغط الملفات';
+                progress.style.display = 'none';
+            }
+        });
+        document.getElementById('downloadCompressBtn').addEventListener('click', function() {
+            if (compressedZip) {
+                var url = URL.createObjectURL(compressedZip);
+                var a = document.createElement('a');
+                a.href = url;
+                a.download = 'compressed_' + new Date().getTime() + '.zip';
+                a.click();
+                URL.revokeObjectURL(url);
+                showToast('تم تحميل الملفات المضغوطة!');
+            }
+        });
+
+        // ==================== MERGE PDF ====================
+        fileManagers['mergeInput'] = new FileManager('mergeInput', 'mergeFileList', 'mergeBtn');
+        setupDragDrop(document.getElementById('mergeUploadArea'), document.getElementById('mergeInput'));
+        var mergedPdfBlob = null;
+        document.getElementById('mergeBtn').addEventListener('click', async function() {
+            var files = fileManagers['mergeInput'].files;
+            if (files.length === 0) return;
+            var btn = document.getElementById('mergeBtn');
+            var progress = document.getElementById('mergeProgress');
+            var progressFill = document.getElementById('mergeProgressFill');
+            var progressText = document.getElementById('mergeProgressText');
+            var result = document.getElementById('mergeResult');
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner"></span> جاري الدمج...';
+            progress.style.display = 'block';
+            result.classList.remove('show');
+            try {
+                var mergedPdf = await PDFLib.PDFDocument.create();
+                for (var i = 0; i < files.length; i++) {
+                    var file = files[i];
+                    var progressPercent = ((i + 1) / files.length) * 100;
+                    progressFill.style.width = progressPercent + '%';
+                    progressText.textContent = Math.round(progressPercent) + '%';
+                    var arrayBuffer = await file.arrayBuffer();
+                    var pdf = await PDFLib.PDFDocument.load(arrayBuffer);
+                    var pages = await mergedPdf.copyPages(pdf, pdf.getPageIndices());
+                    pages.forEach(function(page) { mergedPdf.addPage(page); });
+                }
+                mergedPdfBlob = new Blob([await mergedPdf.save()], { type: 'application/pdf' });
+                document.getElementById('mergeResultText').textContent =
+                    'تم دمج ' + files.length + ' ملف PDF (' + formatBytes(mergedPdfBlob.size) + ')';
+                result.classList.add('show');
+            } catch (error) {
+                showToast('حدث خطأ أثناء الدمج: ' + error.message, 'error');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = '<span>🔗</span> دمج الملفات';
+                progress.style.display = 'none';
+            }
+        });
+        document.getElementById('downloadMergeBtn').addEventListener('click', function() {
+            if (mergedPdfBlob) {
+                var url = URL.createObjectURL(mergedPdfBlob);
+                var a = document.createElement('a');
+                a.href = url;
+                a.download = 'merged_' + new Date().getTime() + '.pdf';
+                a.click();
+                URL.revokeObjectURL(url);
+                showToast('تم تحميل الملف المدمج!');
+            }
+        });
+
+        // ==================== SPLIT PDF ====================
+        fileManagers['splitInput'] = new FileManager('splitInput', 'splitFileList', 'splitBtn', false);
+        setupDragDrop(document.getElementById('splitUploadArea'), document.getElementById('splitInput'));
+        document.getElementById('splitMode').addEventListener('change', function(e) {
+            document.getElementById('rangeRow').style.display =
+                e.target.value === 'range' ? 'flex' : 'none';
+        });
+        var splitZipBlob = null;
+        document.getElementById('splitBtn').addEventListener('click', async function() {
+            var files = fileManagers['splitInput'].files;
+            if (files.length === 0) return;
+            var btn = document.getElementById('splitBtn');
+            var progress = document.getElementById('splitProgress');
+            var progressFill = document.getElementById('splitProgressFill');
+            var progressText = document.getElementById('splitProgressText');
+            var result = document.getElementById('splitResult');
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner"></span> جاري التقسيم...';
+            progress.style.display = 'block';
+            result.classList.remove('show');
+            try {
+                var file = files[0];
+                var arrayBuffer = await file.arrayBuffer();
+                var pdf = await PDFLib.PDFDocument.load(arrayBuffer);
+                var totalPages = pdf.getPageCount();
+                var zip = new JSZip();
+                var mode = document.getElementById('splitMode').value;
+                var pagesToExtract = [];
+                if (mode === 'all') {
+                    for (var j = 0; j < totalPages; j++) pagesToExtract.push(j);
+                } else {
+                    var rangeStr = document.getElementById('pageRange').value;
+                    pagesToExtract = parsePageRange(rangeStr, totalPages);
+                }
+                for (var i = 0; i < pagesToExtract.length; i++) {
+                    var pageIndex = pagesToExtract[i];
+                    var progressPercent = ((i + 1) / pagesToExtract.length) * 100;
+                    progressFill.style.width = progressPercent + '%';
+                    progressText.textContent = Math.round(progressPercent) + '%';
+                    var newPdf = await PDFLib.PDFDocument.create();
+                    var pageCopy = await newPdf.copyPages(pdf, [pageIndex]);
+                    newPdf.addPage(pageCopy[0]);
+                    var pdfBytes = await newPdf.save();
+                    zip.file('page_' + (pageIndex + 1) + '.pdf', pdfBytes);
+                }
+                splitZipBlob = await zip.generateAsync({ type: 'blob' });
+                document.getElementById('splitResultText').textContent =
+                    'تم تقسيم الملف إلى ' + pagesToExtract.length + ' صفحة';
+                result.classList.add('show');
+            } catch (error) {
+                showToast('حدث خطأ أثناء التقسيم: ' + error.message, 'error');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = '<span>✂️</span> تقسيم الملف';
+                progress.style.display = 'none';
+            }
+        });
+        document.getElementById('downloadSplitBtn').addEventListener('click', function() {
+            if (splitZipBlob) {
+                var url = URL.createObjectURL(splitZipBlob);
+                var a = document.createElement('a');
+                a.href = url;
+                a.download = 'split_' + new Date().getTime() + '.zip';
+                a.click();
+                URL.revokeObjectURL(url);
+                showToast('تم تحميل الملفات!');
+            }
+        });
+
+        // ==================== HELPERS ====================
+        function readFileAsDataURL(file) {
+            return new Promise(function(resolve, reject) {
+                var reader = new FileReader();
+                reader.onload = function() { resolve(reader.result); };
+                reader.onerror = reject;
+                reader.readAsDataURL(file);
+            });
+        }
+        function loadImage(src) {
+            return new Promise(function(resolve, reject) {
+                var img = new Image();
+                img.onload = function() { resolve(img); };
+                img.onerror = reject;
+                img.src = src;
+            });
+        }
+        function compressImage(file, quality, maxWidth) {
+            return new Promise(function(resolve, reject) {
+                var reader = new FileReader();
+                reader.onload = function(e) {
+                    var img = new Image();
+                    img.onload = function() {
+                        var canvas = document.createElement('canvas');
+                        var width = img.width;
+                        var height = img.height;
+                        if (maxWidth !== 'original' && width > parseInt(maxWidth)) {
+                            var ratio = parseInt(maxWidth) / width;
+                            width = parseInt(maxWidth);
+                            height = height * ratio;
+                        }
+                        canvas.width = width;
+                        canvas.height = height;
+                        var ctx = canvas.getContext('2d');
+                        ctx.drawImage(img, 0, 0, width, height);
+                        canvas.toBlob(function(blob) { resolve(blob); }, 'image/jpeg', quality);
+                    };
+                    img.onerror = reject;
+                    img.src = e.target.result;
+                };
+                reader.onerror = reject;
+                reader.readAsDataURL(file);
+            });
+        }
+        function parsePageRange(rangeStr, totalPages) {
+            var pages = [];
+            var parts = rangeStr.split(',');
+            for (var i = 0; i < parts.length; i++) {
+                var part = parts[i].trim();
+                if (part.indexOf('-') !== -1) {
+                    var range = part.split('-');
+                    var start = parseInt(range[0]) - 1;
+                    var end = parseInt(range[1]);
+                    for (var j = start; j < end && j < totalPages; j++) {
+                        if (j >= 0) pages.push(j);
+                    }
+                } else {
+                    var page = parseInt(part) - 1;
+                    if (page >= 0 && page < totalPages) pages.push(page);
+                }
+            }
+            return pages.sort(function(a, b) { return a - b; });
+        }
+
+        // ==================== STATS ====================
+        var stats = { converted: 0, compressed: 0, saved: 0 };
+        function updateStats(type, value) {
+            if (type === 'converted') {
+                stats.converted += value;
+                document.getElementById('statConverted').textContent = stats.converted;
+            } else if (type === 'compressed') {
+                stats.compressed += value;
+                document.getElementById('statCompressed').textContent = stats.compressed;
+            } else if (type === 'saved') {
+                stats.saved = value;
+                document.getElementById('statSaved').textContent = formatBytes(stats.saved);
+            }
+        }
+
+        // Smooth scroll for nav
+        document.querySelectorAll('.nav-links a').forEach(function(link) {
+            link.addEventListener('click', function(e) {
+                e.preventDefault();
+                var target = link.getAttribute('href');
+                if (target && target !== '#') {
+                    var el = document.querySelector(target);
+                    if (el) el.scrollIntoView({ behavior: 'smooth' });
+                }
+                document.querySelectorAll('.nav-links a').forEach(function(l) { l.classList.remove('active'); });
+                link.classList.add('active');
+            });
+        });
+    </script>
+</body>
+</html>
